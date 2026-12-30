@@ -25,13 +25,13 @@ main{max-width:1050px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;overfl
 <div class="field"><label>Lokasi Lelang</label><input id="location" placeholder="Nama lokasi"></div>
 <div class="field"><label>PIC / Suplier</label><input id="supplier" placeholder="Nama PIC / suplier"></div>
 <div class="field"><label>No. Plat Mobil</label><input id="plate" placeholder="Contoh: BH 8135 WL"></div>
-<div class="field"><label>Berat Basah Lelang (Kg)</label><input id="auctionWet" type="number" min="0" step="0.01"></div>
-<div class="field"><label>DRC Lelang (%)</label><input id="auctionDrc" type="number" min="0" max="100" step="0.01"></div>
+<div class="field"><label>Berat Basah Lelang (Kg)</label><input id="auctionWet" type="number" min="0" step="0.01" oninput="window.calc()"></div>
+<div class="field"><label>DRC Lelang (%)</label><input id="auctionDrc" type="number" min="0" max="100" step="0.01" oninput="window.calc()"></div>
 <div class="field"><label>Berat Kering Lelang (Kg) — otomatis</label><input id="auctionDry" readonly></div>
 </div></div>
 <div class="card"><h2>Hasil Test Pabrik</h2><div class="grid">
-<div class="field"><label>CK (%)</label><input id="ck" type="number" min="0" max="100" step="0.01"></div>
-<div class="field"><label>VM (%)</label><input id="vm" type="number" min="0" max="100" step="0.01"></div>
+<div class="field"><label>CK (%)</label><input id="ck" type="number" min="0" max="100" step="0.01" oninput="window.calc()"></div>
+<div class="field"><label>VM (%)</label><input id="vm" type="number" min="0" max="100" step="0.01" oninput="window.calc()"></div>
 <div class="field"><label>Hasil Test (%) — otomatis</label><input id="testResult" readonly></div>
 </div></div>
 <div class="card"><h2>Deviasi DRC — otomatis</h2><div class="metrics">
@@ -42,9 +42,7 @@ main{max-width:1050px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;overfl
 <section id="data" class="hidden"><div class="card"><div class="grid"><div class="field"><label>Filter Nomor Batch</label><input id="filterBatch" placeholder="Cari nomor batch..."></div><div class="field"><label>Cari data</label><input id="search" placeholder="Suplier, plat, lokasi..."></div></div><div class="actions"><button class="btn" id="export">Export CSV</button><button class="btn alt" id="importBtn">Import CSV</button><input id="file" type="file" accept=".csv,text/csv" class="hidden"></div><div class="tablewrap" id="table"></div></div></section>
 <section id="summary" class="hidden">
 <div class="card"><h2>Filter Ringkasan</h2><div class="field"><label>Pilih Nomor Batch</label><select id="summaryBatch"><option value="">Semua Batch</option></select></div></div>
-<div class="card"><h2>Laporan Evaluasi per PIC / Suplier</h2>
-<div class="actions"><button class="btn" id="savePng">Simpan PNG</button><button class="btn alt" id="saveJpeg">Simpan JPEG</button></div>
-<div class="tablewrap" id="picSummaries"><div class="empty">Belum ada data.</div></div></div>
+<div class="card"><h2>Ringkasan per PIC / Suplier</h2><div id="picSummaries"><div class="empty">Belum ada data.</div></div></div>
 <div class="card"><h2>Summary Keseluruhan</h2><div class="metrics" id="summaryMetrics" style="margin-top:12px"></div><div id="summaryText" style="margin-top:10px;color:var(--muted)"></div></div>
 </section>
 </main>
@@ -53,10 +51,26 @@ const $=id=>document.getElementById(id), fields=['batch','auctionDate','location
 let rows=JSON.parse(localStorage.getItem('evalLelang')||'[]'), editId=null;
 const num=id=>Number($(id).value)||0, val=id=>$(id).value.trim();
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('id-ID',{maximumFractionDigits:2}):'—';
-function calc(){let aw=num('auctionWet'),ad=num('auctionDrc'),ck=num('ck'),vm=num('vm');let dry=aw*ad/100,test=ck*vm/100,dev=test-ad,kg=dev*aw/100;
-$('auctionDry').value=aw&&ad?dry.toFixed(2):'';$('testResult').value=(ck&&vm)?test.toFixed(2):'';
-$('mTest').textContent=(ck&&vm)?fmt(test)+'%':'—';$('mDrc').textContent=ad?fmt(ad)+'%':'—';$('mDev').textContent=(ck&&vm&&ad)?fmt(dev)+'%':'—';$('mKg').textContent=(ck&&vm&&aw&&ad)?fmt(Math.round(kg))+' Kg':'—';return {dry,test,dev,kg:Math.round(kg)}}
-['auctionWet','auctionDrc','ck','vm'].forEach(id=>$(id).addEventListener('input',calc));
+function calc(){
+let aw=num('auctionWet'),ad=num('auctionDrc'),ckRaw=$('ck').value.trim(),vmRaw=$('vm').value.trim(),ck=num('ck'),vm=num('vm');
+let dry=aw*ad/100;
+let hasTest=ckRaw!==''&&vmRaw!=='';
+let test=hasTest?ck*vm/100:0;
+let dev=hasTest?test-ad:0;
+let kg=hasTest?dev*aw/100:0;
+$('auctionDry').value=(aw>0&&ad>0)?dry.toFixed(2):'';
+$('testResult').value=hasTest?test.toFixed(2):'';
+$('mTest').textContent=hasTest?fmt(test)+'%':'—';
+$('mDrc').textContent=ad>0?fmt(ad)+'%':'—';
+$('mDev').textContent=(hasTest&&ad>0)?fmt(dev)+'%':'—';
+$('mKg').textContent=(hasTest&&aw>0&&ad>0)?fmt(Math.round(kg))+' Kg':'—';
+return {dry,test,dev,kg:Math.round(kg)};
+}
+window.calc=calc;
+['auctionWet','auctionDrc','ck','vm'].forEach(id=>{
+ const el=$(id);
+ if(el) el.addEventListener('input',calc);
+});
 function getForm(){let c=calc();return {id:editId||String(Date.now()),...Object.fromEntries(fields.map(k=>[k,val(k)])),auctionDry:c.dry.toFixed(2),testResult:c.test.toFixed(2),dev:c.dev.toFixed(2),devKg:c.kg}}
 function reset(){fields.forEach(k=>$(k).value='');editId=null;calc();$('save').textContent='Simpan Data'}
 $('save').onclick=()=>{if(!val('batch'))return alert('Nomor Batch wajib diisi.');if(!val('auctionWet'))return alert('Isi Berat Basah Lelang terlebih dahulu.');let x=getForm();let i=rows.findIndex(r=>r.id===x.id);if(i>=0)rows[i]=x;else rows.unshift(x);persist();reset();render();alert('Data berhasil disimpan di perangkat ini.')};
@@ -81,17 +95,19 @@ const avg=(arr,k)=>arr.length?sum(arr,k)/arr.length:0;
 const groups={};
 all.forEach(r=>{let name=(r.supplier||'PIC belum diisi').trim();(groups[name]??=[]).push(r)});
 let names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'id'));
-const n=v=>fmt(Number(v)||0);
 $('picSummaries').innerHTML=names.length?names.map(name=>{
  let a=groups[name];
- return `<div style="margin:0 0 18px">
- <div style="background:#d6edb4;border:1px solid #172521;padding:9px 10px;font-weight:800;color:#172521">${esc(name)}</div>
- <table style="min-width:900px;border:1px solid #172521;white-space:nowrap">
- <thead><tr><th rowspan="2">Tanggal</th><th rowspan="2">Lelang</th><th rowspan="2">No Plat Mobil</th><th colspan="3">Berat Beli (Kg)</th><th colspan="3">Hasil Test Pabrik</th><th colspan="2">Deviasi DRC</th></tr>
- <tr><th>Basah</th><th>DRC</th><th>Kering</th><th>CK</th><th>VM</th><th>%</th><th>%</th><th>Kg</th></tr></thead>
- <tbody>${a.map(r=>`<tr><td>${esc(r.auctionDate||'')}</td><td>${esc(r.location||'')}</td><td>${esc(r.plate||'')}</td><td class="num">${n(r.auctionWet)}</td><td class="num">${n(r.auctionDrc)}</td><td class="num">${n(r.auctionDry)}</td><td class="num">${n(r.ck)}</td><td class="num">${n(r.vm)}</td><td class="num">${n(r.testResult)}</td><td class="num">${n(r.dev)}</td><td class="num">${n(r.devKg)}</td></tr>`).join('')}
- <tr style="font-weight:800;background:#f4f6cf"><td colspan="3">Subtotal ${esc(name)}</td><td class="num">${n(sum(a,'auctionWet'))}</td><td class="num">${n(avg(a,'auctionDrc'))}</td><td class="num">${n(sum(a,'auctionDry'))}</td><td class="num">${n(avg(a,'ck'))}</td><td class="num">${n(avg(a,'vm'))}</td><td class="num">${n(avg(a,'testResult'))}</td><td class="num">${n(avg(a,'dev'))}</td><td class="num">${n(sum(a,'devKg'))}</td></tr></tbody></table></div>`;
-}).join(''):'<div class="empty">Belum ada data PIC untuk batch ini.</div>';
+ return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">
+ <div style="font-weight:750;color:var(--green);margin-bottom:9px">${esc(name)} <span class="pill">${a.length} data</span></div>
+ <div class="metrics">
+ <div class="metric"><small>Total Berat Basah</small><b>${fmt(sum(a,'auctionWet'))} Kg</b></div>
+ <div class="metric"><small>Total Berat Kering</small><b>${fmt(sum(a,'auctionDry'))} Kg</b></div>
+ <div class="metric"><small>Rata-rata DRC Lelang</small><b>${fmt(avg(a,'auctionDrc'))}%</b></div>
+ <div class="metric"><small>Rata-rata Hasil Test</small><b>${fmt(avg(a,'testResult'))}%</b></div>
+ <div class="metric"><small>Rata-rata Deviasi DRC</small><b>${fmt(avg(a,'dev'))}%</b></div>
+ <div class="metric"><small>Total Deviasi Berat</small><b>${fmt(sum(a,'devKg'))} Kg</b></div>
+ </div></div>`;
+}).join(''):'<div class="empty">Belum ada data PIC untuk lelang ini.</div>';
 let items=[['Jumlah PIC',names.length],['Jumlah Data',all.length],['Total Basah Lelang',fmt(sum(all,'auctionWet'))+' Kg'],['Total Kering Lelang',fmt(sum(all,'auctionDry'))+' Kg'],['Rata-rata DRC Lelang',fmt(avg(all,'auctionDrc'))+'%'],['Rata-rata Hasil Test',fmt(avg(all,'testResult'))+'%'],['Rata-rata Deviasi DRC',fmt(avg(all,'dev'))+'%'],['Total Deviasi Berat',fmt(sum(all,'devKg'))+' Kg']];
 $('summaryMetrics').innerHTML=items.map(x=>`<div class="metric"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
 $('summaryText').textContent=all.length?'Rata-rata CK: '+fmt(avg(all,'ck'))+'% · Rata-rata VM: '+fmt(avg(all,'vm'))+'%':'Belum ada data.';
@@ -100,33 +116,5 @@ function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 $('export').onclick=()=>{let keys=[...fields,'auctionDry','testResult','dev','devKg'];let csv=[keys.join(';'),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(';'))].join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='evaluasi-batch-lelang.csv';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('file').click();
 $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=(await f.text()).replace(/^\ufeff/,'');let lines=txt.split(/\r?\n/).filter(Boolean),head=lines.shift().split(';').map(x=>x.replace(/^"|"$/g,''));let imported=lines.map(line=>{let cells=line.match(/("(?:[^"]|"")*"|[^;]*)(;|$)/g)||[];let vals=cells.map(x=>x.replace(/;$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));let o={id:String(Date.now()+Math.random())};head.forEach((k,i)=>o[k]=vals[i]||'');if(!o.batch&&o.auctionName)o.batch=o.auctionName;return o});rows=[...imported,...rows];persist();render();alert(imported.length+' baris berhasil diimpor.');e.target.value=''};
-
-function exportReportImage(format){
-let selected=val('summaryBatch'),all=rows.filter(r=>!selected||auctionLabel(r)===selected);
-if(!all.length){alert('Belum ada data untuk disimpan.');return}
-const groups={};all.forEach(r=>{let k=(r.supplier||'PIC belum diisi').trim();(groups[k]??=[]).push(r)});
-const names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'id'));
-const cols=[['Tanggal',110],['Lelang',150],['PIC / Suplier',170],['No Plat Mobil',145],['Basah',105],['DRC',85],['Kering',105],['CK',85],['VM',85],['%',85],['Deviasi %',100],['Deviasi Kg',105]];
-const totalW=cols.reduce((s,c)=>s+c[1],0),scale=2,rowH=34,headH=76,groupH=42,subH=38,summaryH=52;
-let height=95+names.reduce((h,name)=>h+groupH+headH+groups[name].length*rowH+subH+24,0)+summaryH+30;
-const canvas=document.createElement('canvas');canvas.width=totalW*scale;canvas.height=height*scale;
-const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,totalW,height);
-function rect(x,y,w,h,fill,stroke='#172521'){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.strokeRect(x,y,w,h)}
-function txt(t,x,y,size=16,bold=false,align='left',color='#111'){ctx.fillStyle=color;ctx.font=(bold?'700 ':'500 ')+size+'px Arial';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(t??''),x,y)}
-function f(v){return (Number(v)||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
-let y=0;rect(0,y,totalW,48,'#092d70','#092d70');txt('Evaluasi Lelang, Batch '+(selected||all[0].batch||'Semua Batch'),totalW/2,y+24,27,true,'center','#fff');y+=58;
-names.forEach(name=>{
-rect(0,y,totalW,groupH,'#d6edb4');txt('PIC / SUPLIER: '+name,12,y+groupH/2,19,true);y+=groupH;
-let x=0;cols.forEach((c,i)=>{rect(x,y,c[1],headH,'#d6edb4');if(i===4){txt('Berat Beli (Kg)',x+c[1]*1.5,y+18,13,true,'center');txt('Basah',x+c[1]/2,y+55,12,true,'center');}else if(i===5){txt('DRC',x+c[1]/2,y+55,12,true,'center')}else if(i===6){txt('Kering',x+c[1]/2,y+55,12,true,'center')}else if(i>=7&&i<=9){if(i===7)txt('Hasil Test Pabrik',x+cols.slice(7,10).reduce((s,c)=>s+c[1],0)/2,y+18,13,true,'center');txt(c[0],x+c[1]/2,y+55,12,true,'center')}else if(i>=10){if(i===10)txt('Deviasi DRC',x+cols.slice(10).reduce((s,c)=>s+c[1],0)/2,y+18,13,true,'center');txt(c[0],x+c[1]/2,y+55,12,true,'center')}else txt(c[0],x+c[1]/2,y+headH/2,12,true,'center');x+=c[1]});y+=headH;
-let a=groups[name];a.forEach(r=>{let vals=[r.auctionDate,r.location,name,r.plate,f(r.auctionWet),f(r.auctionDrc),f(r.auctionDry),f(r.ck),f(r.vm),f(r.testResult),f(r.dev),f(r.devKg)];let x=0;vals.forEach((v,i)=>{rect(x,y,cols[i][1],rowH,'#fff');txt(v,x+(i<4?7:cols[i][1]-7),y+rowH/2,12,false,i<4?'left':'right');x+=cols[i][1]});y+=rowH});
-let vals=['Subtotal','','', '',f(a.reduce((s,r)=>s+(+r.auctionWet||0),0)),f(a.reduce((s,r)=>s+(+r.auctionDrc||0),0)/a.length),f(a.reduce((s,r)=>s+(+r.auctionDry||0),0)),f(a.reduce((s,r)=>s+(+r.ck||0),0)/a.length),f(a.reduce((s,r)=>s+(+r.vm||0),0)/a.length),f(a.reduce((s,r)=>s+(+r.testResult||0),0)/a.length),f(a.reduce((s,r)=>s+(+r.dev||0),0)/a.length),f(a.reduce((s,r)=>s+(+r.devKg||0),0))];let x=0;vals.forEach((v,i)=>{rect(x,y,cols[i][1],subH,'#f4f6cf');txt(v,x+(i<4?7:cols[i][1]-7),y+subH/2,12,true,i<4?'left':'right');x+=cols[i][1]});y+=subH+24;
-});
-rect(0,y,totalW,summaryH,'#d6edb4');txt('SUMMARY KESELURUHAN',12,y+summaryH/2,17,true);
-let sx=totalW-680;let summaryVals=[['Total Basah',all.reduce((s,r)=>s+(+r.auctionWet||0),0)],['Total Kering',all.reduce((s,r)=>s+(+r.auctionDry||0),0)],['Rata-rata DRC',all.reduce((s,r)=>s+(+r.auctionDrc||0),0)/all.length],['Rata-rata Test',all.reduce((s,r)=>s+(+r.testResult||0),0)/all.length],['Deviasi Kg',all.reduce((s,r)=>s+(+r.devKg||0),0)]];summaryVals.forEach((it,i)=>{let w=136;txt(it[0],sx+i*w,y+15,10,true,'center');txt(f(it[1])+(i===2||i===3?'%':' Kg'),sx+i*w,y+36,13,true,'center')});
-const mime=format==='jpeg'?'image/jpeg':'image/png';canvas.toBlob(blob=>{if(!blob){alert('Gagal membuat gambar.');return}let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Evaluasi-Lelang-'+(selected||'Semua-Batch')+'.'+(format==='jpeg'?'jpg':'png');a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)},mime,0.95);
-}
-$('savePng').onclick=()=>exportReportImage('png');
-$('saveJpeg').onclick=()=>exportReportImage('jpeg');
-
-$('auctionDate').value=new Date().toISOString().slice(0,10);render();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+$('auctionDate').value=new Date().toISOString().slice(0,10);calc();render();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 </script></body></html>
