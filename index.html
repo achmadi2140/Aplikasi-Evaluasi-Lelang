@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b35"><title>Evaluasi Batch Lelang</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--green:#123b35;--lime:#d6edb4;--bg:#f3f6f4;--ink:#172521;--muted:#687872;--line:#dce5df}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
@@ -13,9 +13,9 @@ main{max-width:1050px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;overfl
 .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.metric{background:#f2f7f3;border-radius:12px;padding:11px}.metric small{display:block;color:var(--muted);font-size:11px}.metric b{font-size:18px;color:var(--green)}
 .tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{background:#f0f5f1;color:var(--green)}td.num{text-align:right;font-variant-numeric:tabular-nums}.empty{padding:22px;text-align:center;color:var(--muted)}
 .hidden{display:none!important}.pill{display:inline-block;background:#eaf3e9;color:#285b3d;padding:3px 7px;border-radius:20px;font-size:11px}
-@media(min-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,1fr)}main{padding:22px}}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.install-btn{flex:0 0 auto;border:1px solid #d6edb4;background:#d6edb4;color:#123b35;border-radius:10px;padding:9px 12px;font-weight:750;font-size:13px}.install-btn:active{transform:scale(.98)}@media(max-width:520px){.headrow{align-items:flex-start;flex-direction:column}.install-btn{margin-top:10px}}@media(min-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,1fr)}main{padding:22px}}
 </style></head><body>
-<header><h1>Evaluasi Batch Lelang</h1><p>PT Djambi Waras Djujuhan · Input dan evaluasi hasil timbang uji lelang</p></header>
+<header><div class="headrow"><div><h1>Evaluasi Batch Lelang</h1><p>PT Djambi Waras Djujuhan · Input dan evaluasi hasil timbang uji lelang</p></div><button id="installApp" class="install-btn" type="button">＋ Install Aplikasi</button></div></header>
 <main>
 <div class="tabs"><button class="tab active" data-tab="input">Input Data</button><button class="tab" data-tab="data">Daftar Data</button><button class="tab" data-tab="summary">Ringkasan</button></div>
 <section id="input">
@@ -55,7 +55,8 @@ main{max-width:1050px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;overfl
 const $=id=>document.getElementById(id), fields=['batch','auctionDate','location','supplier','plate','auctionWet','auctionDrc','ck','vm'];
 let rows=JSON.parse(localStorage.getItem('evalLelang')||'[]'), editId=null;
 const num=id=>Number($(id).value)||0, val=id=>$(id).value.trim();
-const fmt=n=>Number.isFinite(n)?n.toLocaleString('id-ID',{maximumFractionDigits:2}):'—';
+const fmt=n=>{if(!Number.isFinite(n))return '—';let v=Number((n+(n>=0?1e-9:-1e-9)).toFixed(2));return v.toLocaleString('id-ID',{maximumFractionDigits:2})};
+const displayDate=v=>{let m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(v||'')};
 function calc(){
 let aw=num('auctionWet'),ad=num('auctionDrc'),ckRaw=$('ck').value.trim(),vmRaw=$('vm').value.trim(),ck=num('ck'),vm=num('vm');
 let dry=aw*ad/100;
@@ -98,10 +99,11 @@ let all=rows.filter(r=>!selected||auctionLabel(r)===selected);
 const sum=(a,k)=>a.reduce((t,r)=>t+(Number(r[k])||0),0);
 const avg=(a,k)=>a.length?sum(a,k)/a.length:0;
 const weightedDrc=a=>{let w=sum(a,'auctionWet');return w? a.reduce((t,r)=>t+(Number(r.auctionWet)||0)*(Number(r.auctionDrc)||0),0)/w:0};
+const picCk=a=>avg(a,'ck'),picVm=a=>avg(a,'vm'),picTest=a=>picCk(a)*picVm(a)/100,picDev=a=>picTest(a)-weightedDrc(a);
 const groups={}
 all.forEach(r=>{let name=(r.supplier||'PIC belum diisi').trim();(groups[name]??=[]).push(r)});
 let names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'id'));
-const n=v=>fmt(Number(v)||0);
+const n=v=>fmt(Number(v)||0),kgfmt=v=>Math.round(Number(v)||0).toLocaleString('id-ID');
 $('picSummaries').innerHTML=names.length?names.map(name=>{
  let a=groups[name];
  return `<div class="pic-report" style="margin:0 0 18px">
@@ -109,12 +111,15 @@ $('picSummaries').innerHTML=names.length?names.map(name=>{
  <div class="tablewrap"><table style="min-width:950px;white-space:nowrap">
  <thead><tr><th rowspan="2">Tanggal</th><th rowspan="2">Lelang</th><th rowspan="2">No Plat Mobil</th><th colspan="3">Berat Beli (Kg)</th><th colspan="3">Hasil Test Pabrik</th><th colspan="2">Deviasi DRC</th></tr>
  <tr><th>Basah</th><th>DRC</th><th>Kering</th><th>CK</th><th>VM</th><th>%</th><th>%</th><th>Kg</th></tr></thead>
- <tbody>${a.map(r=>`<tr><td>${esc(r.auctionDate||'')}</td><td>${esc(r.location||'')}</td><td>${esc(r.plate||'')}</td><td class="num">${n(r.auctionWet)}</td><td class="num">${n(r.auctionDrc)}</td><td class="num">${n(r.auctionDry)}</td><td class="num">${n(r.ck)}</td><td class="num">${n(r.vm)}</td><td class="num">${n(r.testResult)}</td><td class="num">${n(r.dev)}</td><td class="num">${n(r.devKg)}</td></tr>`).join('')}
- <tr style="font-weight:800;background:#f4f6cf"><td colspan="3">Subtotal PIC</td><td class="num">${n(sum(a,'auctionWet'))}</td><td class="num">${n(weightedDrc(a))}</td><td class="num">${n(sum(a,'auctionDry'))}</td><td class="num">${n(avg(a,'ck'))}</td><td class="num">${n(avg(a,'vm'))}</td><td class="num">${n(avg(a,'testResult'))}</td><td class="num">${n(avg(a,'dev'))}</td><td class="num">${n(sum(a,'devKg'))}</td></tr></tbody></table></div></div>`;
+ <tbody>${a.map(r=>`<tr><td>${esc(displayDate(r.auctionDate))}</td><td>${esc(r.location||'')}</td><td>${esc(r.plate||'')}</td><td class="num">${kgfmt(r.auctionWet)}</td><td class="num">${n(r.auctionDrc)}</td><td class="num">${kgfmt(r.auctionDry)}</td><td class="num">${n(r.ck)}</td><td class="num">${n(r.vm)}</td><td class="num">${n(r.testResult)}</td><td class="num">${n(r.dev)}</td><td class="num">${n(r.devKg)}</td></tr>`).join('')}
+ <tr style="font-weight:800;background:#f4f6cf"><td colspan="3">Subtotal PIC</td><td class="num">${kgfmt(sum(a,'auctionWet'))}</td><td class="num">${n(weightedDrc(a))}</td><td class="num">${kgfmt(sum(a,'auctionDry'))}</td><td class="num">${n(picCk(a))}</td><td class="num">${n(picVm(a))}</td><td class="num">${n(picTest(a))}</td><td class="num">${n(picDev(a))}</td><td class="num">${kgfmt(sum(a,'devKg'))}</td></tr></tbody></table></div></div>`;
 }).join(''):'<div class="empty">Belum ada data PIC untuk batch ini.</div>';
-let items=[['Jumlah PIC',names.length],['Jumlah Data',all.length],['Total Basah Lelang',fmt(sum(all,'auctionWet'))+' Kg'],['Total Kering Lelang',fmt(sum(all,'auctionDry'))+' Kg'],['Rata-rata DRC Lelang',fmt(weightedDrc(all))+'%'],['Rata-rata Hasil Test',fmt(avg(all,'testResult'))+'%'],['Rata-rata Deviasi DRC',fmt(avg(all,'dev'))+'%'],['Total Deviasi Berat',fmt(sum(all,'devKg'))+' Kg']];
+let overallCk=names.length?names.reduce((t,name)=>t+picCk(groups[name]),0)/names.length:0;
+let overallVm=names.length?names.reduce((t,name)=>t+picVm(groups[name]),0)/names.length:0;
+let overallTest=overallCk*overallVm/100,overallDev=overallTest-weightedDrc(all);
+let items=[['Jumlah PIC',names.length],['Jumlah Data',all.length],['Total Basah Lelang',kgfmt(sum(all,'auctionWet'))+' Kg'],['Total Kering Lelang',kgfmt(sum(all,'auctionDry'))+' Kg'],['Rata-rata DRC Lelang',fmt(weightedDrc(all))+'%'],['Rata-rata Hasil Test',fmt(overallTest)+'%'],['Rata-rata Deviasi DRC',fmt(overallDev)+'%'],['Total Deviasi Berat',kgfmt(sum(all,'devKg'))+' Kg']];
 $('summaryMetrics').innerHTML=items.map(x=>`<div class="metric"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
-$('summaryText').textContent=all.length?'Rata-rata CK: '+fmt(avg(all,'ck'))+'% · Rata-rata VM: '+fmt(avg(all,'vm'))+'%':'Belum ada data.';
+$('summaryText').textContent=all.length?'Rata-rata CK: '+fmt(overallCk)+'% · Rata-rata VM: '+fmt(overallVm)+'%':'Belum ada data.';
 }
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 $('export').onclick=()=>{let keys=[...fields,'auctionDry','testResult','dev','devKg'];let csv=[keys.join(';'),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(';'))].join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='evaluasi-batch-lelang.csv';a.click();URL.revokeObjectURL(a.href)};
@@ -129,66 +134,71 @@ function exportReportImage(format){
  all.forEach(r=>{const name=(r.supplier||'PIC belum diisi').trim();(groups[name]??=[]).push(r)});
  const names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'id'));
  const cols=[
-  {key:'date',label:'Tanggal',w:110},{key:'auction',label:'Lelang',w:150},
-  {key:'pic',label:'PIC / Suplier',w:170},{key:'plate',label:'No Plat Mobil',w:145},
-  {key:'wet',label:'Basah',w:105},{key:'drc',label:'DRC',w:85},{key:'dry',label:'Kering',w:105},
-  {key:'ck',label:'CK',w:85},{key:'vm',label:'VM',w:85},{key:'test',label:'%',w:85},
-  {key:'dev',label:'%',w:95},{key:'kg',label:'Kg',w:105}
+  {key:'date',label:'Tanggal',w:96},{key:'auction',label:'Lelang',w:128},
+  {key:'pic',label:'PIC / Suplier',w:145},{key:'plate',label:'No Plat Mobil',w:118},
+  {key:'wet',label:'Basah',w:82},{key:'drc',label:'DRC',w:66},{key:'dry',label:'Kering',w:82},
+  {key:'ck',label:'CK',w:66},{key:'vm',label:'VM',w:66},{key:'test',label:'%',w:66},
+  {key:'dev',label:'%',w:72},{key:'kg',label:'Kg',w:78}
  ];
- const W=cols.reduce((s,c)=>s+c.w,0), S=2, titleH=58, groupH=36, headH=54, rowH=34, subH=38, gap=18, sumH=58;
+ const W=cols.reduce((s,c)=>s+c.w,0), S=2, titleH=48, groupH=29, headH=44, rowH=28, subH=32, gap=12, sumH=48;
  const H=titleH+names.reduce((s,n)=>s+groupH+headH+groups[n].length*rowH+subH+gap,0)+sumH+24;
  const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
  function cell(x,y,w,h,fill='#fff'){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);ctx.strokeStyle='#111';ctx.lineWidth=1.5;ctx.strokeRect(x,y,w,h);}
  function text(t,x,y,size=14,bold=false,align='left',color='#111'){
-  ctx.fillStyle=color;ctx.font=(bold?'700 ':'500 ')+size+'px Arial';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(t??''),x,y);
+  ctx.fillStyle=color;ctx.font=(bold?'800 ':'600 ')+size+'px "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(t??''),x,y);
  }
- const f=v=>(Number(v)||0).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:2});
+ const f=v=>{let n=Number(v)||0;return Number((n+(n>=0?1e-9:-1e-9)).toFixed(2)).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:2})};
+ const kgf=v=>Math.round(Number(v)||0).toLocaleString('id-ID');
  const sum=(a,k)=>a.reduce((s,r)=>s+(Number(r[k])||0),0);
  const avg=(a,k)=>a.length?sum(a,k)/a.length:0;
  const weightedDrc=a=>{let w=sum(a,'auctionWet');return w?a.reduce((t,r)=>t+(Number(r.auctionWet)||0)*(Number(r.auctionDrc)||0),0)/w:0};
+ const picCk=a=>avg(a,'ck'),picVm=a=>avg(a,'vm'),picTest=a=>picCk(a)*picVm(a)/100,picDev=a=>picTest(a)-weightedDrc(a);
  let y=0;
  cell(0,y,W,titleH,'#092d70');
  const batchTitle=selected||all[0].batch||'SEMUA BATCH';
  const prefix='EVALUASI LELANG, BATCH ';
- ctx.font='700 29px Arial';const tw=ctx.measureText(prefix+batchTitle).width;
+ ctx.font='800 30px "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif';const tw=ctx.measureText(prefix+batchTitle).width;
  text(prefix,W/2-tw/2,y+titleH/2,29,true,'left','#fff');
  text(batchTitle,W/2-tw/2+ctx.measureText(prefix).width,y+titleH/2,29,true,'left','#fff56b');
  y+=titleH+12;
  names.forEach(name=>{
   const a=groups[name];
   cell(0,y,W,groupH,'#d6edb4');
-  text('PIC / SUPLIER: '+name,12,y+groupH/2,18,true);
+  text('PIC / SUPLIER: '+name,10,y+groupH/2,15,true);
   y+=groupH;
   let x=0;
   // Rowspan-style identity columns
-  for(let i=0;i<4;i++){cell(x,y,cols[i].w,headH,'#d6edb4');text(cols[i].label,x+cols[i].w/2,y+headH/2,13,true,'center');x+=cols[i].w;}
+  for(let i=0;i<4;i++){cell(x,y,cols[i].w,headH,'#d6edb4');text(cols[i].label,x+cols[i].w/2,y+headH/2,11,true,'center');x+=cols[i].w;}
   // Merged group headings and second-row labels, matching the supplied spreadsheet
   const groupsHead=[{from:4,to:6,label:'Berat Beli (Kg)'},{from:7,to:9,label:'Hasil Test Pabrik'},{from:10,to:11,label:'Deviasi DRC'}];
-  groupsHead.forEach(g=>{let gx=cols.slice(0,g.from).reduce((s,c)=>s+c.w,0),gw=cols.slice(g.from,g.to+1).reduce((s,c)=>s+c.w,0);cell(gx,y,gw,25,'#d6edb4');text(g.label,gx+gw/2,y+13,14,true,'center');});
-  for(let i=4;i<cols.length;i++){let ix=cols.slice(0,i).reduce((s,c)=>s+c.w,0);cell(ix,y+25,cols[i].w,29,'#d6edb4');text(cols[i].label,ix+cols[i].w/2,y+40,13,true,'center');}
+  groupsHead.forEach(g=>{let gx=cols.slice(0,g.from).reduce((s,c)=>s+c.w,0),gw=cols.slice(g.from,g.to+1).reduce((s,c)=>s+c.w,0);cell(gx,y,gw,21,'#d6edb4');text(g.label,gx+gw/2,y+10.5,12,true,'center');});
+  for(let i=4;i<cols.length;i++){let ix=cols.slice(0,i).reduce((s,c)=>s+c.w,0);cell(ix,y+21,cols[i].w,23,'#d6edb4');text(cols[i].label,ix+cols[i].w/2,y+32.5,11,true,'center');}
   y+=headH;
   a.forEach(r=>{
-   const vals=[r.auctionDate,r.location,name,r.plate,f(r.auctionWet),f(r.auctionDrc),f(r.auctionDry),f(r.ck),f(r.vm),f(r.testResult),f(r.dev),f(r.devKg)];
+   const vals=[displayDate(r.auctionDate),r.location,name,r.plate,kgf(r.auctionWet),f(r.auctionDrc),kgf(r.auctionDry),f(r.ck),f(r.vm),f(r.testResult),f(r.dev),kgf(r.devKg)];
    let x=0;
-   vals.forEach((v,i)=>{cell(x,y,cols[i].w,rowH,'#fff');text(v,x+(i<4?6:cols[i].w-6),y+rowH/2,13,false,i<4?'left':'right');x+=cols[i].w;});
+   vals.forEach((v,i)=>{cell(x,y,cols[i].w,rowH,'#fff');text(v,x+(i<4?4:cols[i].w-4),y+rowH/2,11,false,i<4?'left':'right');x+=cols[i].w;});
    y+=rowH;
   });
-  const vals=['Subtotal PIC','','','',f(sum(a,'auctionWet')),f(weightedDrc(a)),f(sum(a,'auctionDry')),f(avg(a,'ck')),f(avg(a,'vm')),f(avg(a,'testResult')),f(avg(a,'dev')),f(sum(a,'devKg'))];
+  const vals=['Subtotal PIC','','','',kgf(sum(a,'auctionWet')),f(weightedDrc(a)),kgf(sum(a,'auctionDry')),f(picCk(a)),f(picVm(a)),f(picTest(a)),f(picDev(a)),kgf(sum(a,'devKg'))];
   x=0;
-  vals.forEach((v,i)=>{cell(x,y,cols[i].w,subH,'#f4f6cf');text(v,x+(i<4?6:cols[i].w-6),y+subH/2,13,true,i<4?'left':'right');x+=cols[i].w;});
+  vals.forEach((v,i)=>{cell(x,y,cols[i].w,subH,'#fff36a');text(v,x+(i<4?4:cols[i].w-4),y+subH/2,i<4?12:14,true,i<4?'left':'right');x+=cols[i].w;});
   y+=subH+gap;
  });
  cell(0,y,W,sumH,'#d6edb4');
- text('SUMMARY KESELURUHAN',12,y+sumH/2,19,true);
+ text('SUMMARY',10,y+sumH/2,18,true);
+ const overallCk=names.length?names.reduce((t,name)=>t+picCk(groups[name]),0)/names.length:0;
+ const overallVm=names.length?names.reduce((t,name)=>t+picVm(groups[name]),0)/names.length:0;
+ const overallTest=overallCk*overallVm/100,overallDev=overallTest-weightedDrc(all);
  const totals=[
-  ['Basah',sum(all,'auctionWet'),'#fff56b'],['DRC',weightedDrc(all),'#f6a04d'],
-  ['Kering',sum(all,'auctionDry'),'#fff56b'],['CK',avg(all,'ck'),'#fff56b'],
-  ['VM',avg(all,'vm'),'#fff56b'],['Test %',avg(all,'testResult'),'#555'],
-  ['Deviasi %',avg(all,'dev'),'#00b9e8'],['Deviasi Kg',sum(all,'devKg'),'#fff56b']
+  ['Basah',kgf(sum(all,'auctionWet')),'#fff56b'],['DRC',weightedDrc(all),'#f6a04d'],
+  ['Kering',kgf(sum(all,'auctionDry')),'#fff56b'],['CK',overallCk,'#fff56b'],
+  ['VM',overallVm,'#fff56b'],['Test %',overallTest,'#b9e7ff'],
+  ['Deviasi %',overallDev,'#00b9e8'],['Deviasi Kg',kgf(sum(all,'devKg')),'#fff56b']
  ];
  const left=W-8*100;
- totals.forEach((t,i)=>{let x=left+i*100;cell(x,y,100,sumH,t[2]);text(t[0],x+50,y+17,11,true,'center',i===5?'#fff':'#111');text(f(t[1]),x+50,y+42,14,true,'center',i===5?'#fff':'#111');});
+ totals.forEach((t,i)=>{let x=left+i*100;cell(x,y,100,sumH,t[2]);text(f(t[1]),x+50,y+sumH/2,15,true,'center','#102b45');});
  const mime=format==='jpg'?'image/jpeg':'image/png';
  canvas.toBlob(blob=>{
   if(!blob){alert('Gagal membuat gambar.');return;}
@@ -200,5 +210,30 @@ function exportReportImage(format){
 $('savePng').onclick=()=>exportReportImage('png');
 $('saveJpeg').onclick=()=>exportReportImage('jpg');
 
-$('auctionDate').value=new Date().toISOString().slice(0,10);calc();render();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+$('auctionDate').value=new Date().toISOString().slice(0,10);calc();render();
+let deferredInstallPrompt=null;
+const installButton=document.getElementById('installApp');
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();deferredInstallPrompt=event;installButton.textContent='＋ Install Aplikasi';
+});
+window.addEventListener('appinstalled',()=>{
+ deferredInstallPrompt=null;installButton.textContent='✓ Aplikasi Terpasang';
+ installButton.disabled=true;
+});
+installButton.addEventListener('click',async()=>{
+ if(deferredInstallPrompt){
+  deferredInstallPrompt.prompt();
+  const choice=await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+  if(choice&&choice.outcome==='accepted'){installButton.textContent='✓ Aplikasi Dipasang';installButton.disabled=true;}
+  return;
+ }
+ const ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/i.test(ua)){
+  alert('Untuk memasang di iPhone/iPad: tekan tombol Bagikan di Safari, lalu pilih “Add to Home Screen” atau “Tambahkan ke Layar Utama”.');
+ }else{
+  alert('Untuk memasang aplikasi: buka menu browser (⋮), lalu pilih “Install app”, “Install aplikasi”, atau “Tambahkan ke layar utama”. Jika pilihan belum muncul, muat ulang halaman dan pastikan aplikasi dibuka melalui HTTPS.');
+ }
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 </script></body></html>

@@ -1,1 +1,26 @@
-{"name": "Evaluasi Batch Lelang", "short_name": "Evaluasi Lelang", "start_url": "./index.html", "display": "standalone", "background_color": "#f3f6f4", "theme_color": "#123b35"}
+{
+  "id": "./",
+  "name": "Evaluasi Batch Lelang",
+  "short_name": "Evaluasi Lelang",
+  "description": "Input dan evaluasi hasil timbang uji lelang - PT Djambi Waras Djujuhan",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f6f4",
+  "theme_color": "#123b35",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
