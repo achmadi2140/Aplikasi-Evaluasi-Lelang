@@ -122,9 +122,46 @@ $('summaryMetrics').innerHTML=items.map(x=>`<div class="metric"><small>${x[0]}</
 $('summaryText').textContent=all.length?'Rata-rata CK: '+fmt(overallCk)+'% · Rata-rata VM: '+fmt(overallVm)+'%':'Belum ada data.';
 }
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
-$('export').onclick=()=>{let keys=[...fields,'auctionDry','testResult','dev','devKg'];let csv=[keys.join(';'),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(';'))].join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='evaluasi-batch-lelang.csv';a.click();URL.revokeObjectURL(a.href)};
+const csvColumns=[
+ ['batch','Nomor Batch'],['auctionDate','Tanggal Lelang'],['location','Lokasi Lelang'],
+ ['supplier','PIC / Suplier'],['plate','No. Plat Mobil'],
+ ['auctionWet','Berat Basah Lelang (Kg)'],['auctionDrc','DRC Lelang (%)'],
+ ['auctionDry','Berat Kering Lelang (Kg) — otomatis'],
+ ['ck','CK (%)'],['vm','VM (%)'],['testResult','Hasil Test (%) — otomatis'],
+ ['dev','Deviasi DRC (%)'],['devKg','Deviasi (Kg)']
+];
+$('export').onclick=()=>{
+ const keys=csvColumns.map(c=>c[0]),headers=csvColumns.map(c=>c[1]);
+ const csv=[headers.map(csvCell).join(';'),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(';'))].join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='evaluasi-batch-lelang.csv';a.click();URL.revokeObjectURL(a.href);
+};
 $('importBtn').onclick=()=>$('file').click();
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=(await f.text()).replace(/^\ufeff/,'');let lines=txt.split(/\r?\n/).filter(Boolean),head=lines.shift().split(';').map(x=>x.replace(/^"|"$/g,''));let imported=lines.map(line=>{let cells=line.match(/("(?:[^"]|"")*"|[^;]*)(;|$)/g)||[];let vals=cells.map(x=>x.replace(/;$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));let o={id:String(Date.now()+Math.random())};head.forEach((k,i)=>o[k]=vals[i]||'');if(!o.batch&&o.auctionName)o.batch=o.auctionName;return o});rows=[...imported,...rows];persist();render();alert(imported.length+' baris berhasil diimpor.');e.target.value=''};
+$('file').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ let txt=(await f.text()).replace(/^\ufeff/,'');
+ const parseLine=line=>{let out=[],cur='',quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&line[i+1]==='"'&&quoted){cur+='"';i++;}else if(ch==='"'){quoted=!quoted;}else if(ch===';'&&!quoted){out.push(cur);cur='';}else cur+=ch;}out.push(cur);return out;};
+ let lines=txt.split(/\r?\n/).filter(Boolean),head=parseLine(lines.shift());
+ const aliases={
+  'Nomor Batch':'batch','Tanggal Lelang':'auctionDate','Lokasi Lelang':'location',
+  'PIC / Suplier':'supplier','No. Plat Mobil':'plate',
+  'Berat Basah Lelang (Kg)':'auctionWet','DRC Lelang (%)':'auctionDrc',
+  'Berat Kering Lelang (Kg) — otomatis':'auctionDry','Berat Kering Lelang (Kg) - otomatis':'auctionDry',
+  'CK (%)':'ck','VM (%)':'vm','Hasil Test (%) — otomatis':'testResult',
+  'Hasil Test (%) - otomatis':'testResult','Deviasi DRC (%)':'dev','Deviasi (Kg)':'devKg',
+  'batch':'batch','auctionDate':'auctionDate','location':'location','supplier':'supplier',
+  'plate':'plate','auctionWet':'auctionWet','auctionDrc':'auctionDrc','auctionDry':'auctionDry',
+  'ck':'ck','vm':'vm','testResult':'testResult','dev':'dev','devKg':'devKg'
+ };
+ const mappedHead=head.map(k=>aliases[k.trim()]||k.trim());
+ let imported=lines.map(line=>{
+  const vals=parseLine(line),o={id:String(Date.now()+Math.random())};
+  mappedHead.forEach((k,i)=>o[k]=vals[i]||'');
+  if(!o.batch&&o.auctionName)o.batch=o.auctionName;
+  return o;
+ });
+ rows=[...imported,...rows];persist();render();alert(imported.length+' baris berhasil diimpor.');e.target.value='';
+};
 
 function exportReportImage(format){
  const selected=val('summaryBatch');
