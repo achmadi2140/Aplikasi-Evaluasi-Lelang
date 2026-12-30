@@ -1,4 +1,4 @@
-const CACHE='evaluasi-lelang-pwa-v13';
+const CACHE='evaluasi-lelang-pwa-v16-subtotal-merged';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('evaluasi-lelang-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

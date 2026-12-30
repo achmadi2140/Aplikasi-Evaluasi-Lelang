@@ -149,7 +149,7 @@ function exportReportImage(format){
   ctx.fillStyle=color;ctx.font=(bold?'800 ':'600 ')+size+'px "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(t??''),x,y);
  }
  const f=v=>{let n=Number(v)||0;return Number((n+(n>=0?1e-9:-1e-9)).toFixed(2)).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:2})};
- const kgf=v=>Math.round(Number(v)||0).toLocaleString('id-ID');
+ const kgf=v=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(Math.round(Number(v)||0));
  const sum=(a,k)=>a.reduce((s,r)=>s+(Number(r[k])||0),0);
  const avg=(a,k)=>a.length?sum(a,k)/a.length:0;
  const weightedDrc=a=>{let w=sum(a,'auctionWet');return w?a.reduce((t,r)=>t+(Number(r.auctionWet)||0)*(Number(r.auctionDrc)||0),0)/w:0};
@@ -181,9 +181,24 @@ function exportReportImage(format){
    vals.forEach((v,i)=>{cell(x,y,cols[i].w,rowH,'#fff');text(v,x+(i<4?4:cols[i].w-4),y+rowH/2,11,false,i<4?'left':'right');x+=cols[i].w;});
    y+=rowH;
   });
-  const vals=['Subtotal PIC','','','',kgf(sum(a,'auctionWet')),f(weightedDrc(a)),kgf(sum(a,'auctionDry')),f(picCk(a)),f(picVm(a)),f(picTest(a)),f(picDev(a)),kgf(sum(a,'devKg'))];
-  x=0;
-  vals.forEach((v,i)=>{cell(x,y,cols[i].w,subH,'#fff36a');text(v,x+(i<4?4:cols[i].w-4),y+subH/2,i<4?12:14,true,i<4?'left':'right');x+=cols[i].w;});
+  // Merge the four empty identity columns into one clean Subtotal PIC cell.
+  const subtotalLabelW=cols.slice(0,4).reduce((s,c)=>s+c.w,0);
+  cell(0,y,subtotalLabelW,subH,'#fff36a');
+  text('Subtotal PIC',4,y+subH/2,12,true,'left');
+  const vals=[
+   kgf(sum(a,'auctionWet')),f(weightedDrc(a)),kgf(sum(a,'auctionDry')),
+   f(picCk(a)),f(picVm(a)),f(picTest(a)),f(picDev(a)),kgf(sum(a,'devKg'))
+  ];
+  x=subtotalLabelW;
+  vals.forEach((v,i)=>{
+   const colIndex=i+4, w=cols[colIndex].w;
+   let fill='#fff36a';
+   if(colIndex===5) fill='#f6a04d';       // DRC matches Summary DRC
+   if(colIndex===10) fill='#00b9e8';      // Deviasi % matches Summary Deviasi %
+   cell(x,y,w,subH,fill);
+   text(v,x+w-4,y+subH/2,14,true,'right');
+   x+=w;
+  });
   y+=subH+gap;
  });
  cell(0,y,W,sumH,'#d6edb4');
@@ -197,8 +212,18 @@ function exportReportImage(format){
   ['VM',overallVm,'#fff56b'],['Test %',overallTest,'#b9e7ff'],
   ['Deviasi %',overallDev,'#00b9e8'],['Deviasi Kg',kgf(sum(all,'devKg')),'#fff56b']
  ];
- const left=W-8*100;
- totals.forEach((t,i)=>{let x=left+i*100;cell(x,y,100,sumH,t[2]);text(f(t[1]),x+50,y+sumH/2,15,true,'center','#102b45');});
+ // Align the Summary exactly to the eight numeric columns above.
+ const labelW=cols.slice(0,4).reduce((s,c)=>s+c.w,0);
+ cell(0,y,labelW,sumH,'#d6edb4');
+ text('SUMMARY',10,y+sumH/2,18,true);
+ let sx=labelW;
+ totals.forEach((t,i)=>{
+  const w=cols[i+4].w;
+  cell(sx,y,w,sumH,t[2]);
+  const value=typeof t[1]==='string'?t[1]:f(t[1]);
+  text(value,sx+w/2,y+sumH/2,15,true,'center','#102b45');
+  sx+=w;
+ });
  const mime=format==='jpg'?'image/jpeg':'image/png';
  canvas.toBlob(blob=>{
   if(!blob){alert('Gagal membuat gambar.');return;}
