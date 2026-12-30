@@ -19,16 +19,8 @@ main{max-width:1050px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;overfl
 <main>
 <div class="tabs"><button class="tab active" data-tab="input">Input Data</button><button class="tab" data-tab="data">Daftar Data</button><button class="tab" data-tab="summary">Ringkasan</button></div>
 <section id="input">
-<div class="card"><h2>Identitas Batch</h2><div class="grid">
-<div class="field"><label>Nomor / Nama Batch</label><input id="batch" placeholder="Contoh: B27000020"></div>
-<div class="field"><label>Tanggal Beli</label><input id="buyDate" type="date"></div>
-</div></div>
-<div class="card"><h2>1. Berat Beli Asal</h2><div class="grid">
-<div class="field"><label>Berat Basah (Kg)</label><input id="buyWet" type="number" min="0" step="0.01" placeholder="0"></div>
-<div class="field"><label>Berat Kering (Kg)</label><input id="buyDry" type="number" min="0" step="0.01" placeholder="0"></div>
-<div class="field"><label>DRC Beli (%) — otomatis</label><input id="buyDrc" readonly></div>
-</div></div>
-<div class="card"><h2>2. Data Lelang</h2><div class="grid">
+<div class="card"><h2>Data Lelang</h2><div class="grid">
+<div class="field"><label>Nomor / Nama Lelang</label><input id="auctionName" placeholder="Contoh: Lelang Semabu / L-001"></div>
 <div class="field"><label>Tanggal Lelang</label><input id="auctionDate" type="date"></div>
 <div class="field"><label>Lokasi Lelang</label><input id="location" placeholder="Nama lokasi"></div>
 <div class="field"><label>PIC / Suplier</label><input id="supplier" placeholder="Nama PIC / suplier"></div>
@@ -37,53 +29,76 @@ main{max-width:1050px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;overfl
 <div class="field"><label>DRC Lelang (%)</label><input id="auctionDrc" type="number" min="0" max="100" step="0.01"></div>
 <div class="field"><label>Berat Kering Lelang (Kg) — otomatis</label><input id="auctionDry" readonly></div>
 </div></div>
-<div class="card"><h2>3. Hasil Test Pabrik</h2><div class="grid">
+<div class="card"><h2>Hasil Test Pabrik</h2><div class="grid">
 <div class="field"><label>CK (%)</label><input id="ck" type="number" min="0" max="100" step="0.01"></div>
 <div class="field"><label>VM (%)</label><input id="vm" type="number" min="0" max="100" step="0.01"></div>
 <div class="field"><label>Hasil Test (%) — otomatis</label><input id="testResult" readonly></div>
 </div></div>
-<div class="card"><h2>4. Deviasi DRC — otomatis</h2><div class="metrics">
+<div class="card"><h2>Deviasi DRC — otomatis</h2><div class="metrics">
 <div class="metric"><small>Hasil Test Pabrik</small><b id="mTest">—</b></div><div class="metric"><small>DRC Lelang</small><b id="mDrc">—</b></div><div class="metric"><small>Deviasi DRC (%)</small><b id="mDev">—</b></div><div class="metric"><small>Deviasi (Kg)</small><b id="mKg">—</b></div>
-</div></div>
-<div class="card"><h2>5. Test Sampel Karung</h2><div class="grid">
-<div class="field"><label>Tanggal Pengambilan</label><input id="sampleDate" type="date"></div>
-<div class="field"><label>No. Antri</label><input id="queue" placeholder="Nomor antri"></div>
 </div></div>
 <div class="actions"><button class="btn" id="save">Simpan Data</button><button class="btn alt" id="reset">Bersihkan Form</button></div>
 </section>
-<section id="data" class="hidden"><div class="card"><div class="grid"><div class="field"><label>Filter Batch</label><input id="filterBatch" placeholder="Cari batch..."></div><div class="field"><label>Cari data</label><input id="search" placeholder="Suplier, plat, lokasi..."></div></div><div class="actions"><button class="btn" id="export">Export CSV</button><button class="btn alt" id="importBtn">Import CSV</button><input id="file" type="file" accept=".csv,text/csv" class="hidden"></div><div class="tablewrap" id="table"></div></div></section>
-<section id="summary" class="hidden"><div class="card"><h2>Ringkasan Evaluasi</h2><div class="field"><label>Pilih Batch</label><select id="summaryBatch"><option value="">Semua Batch</option></select></div><div class="metrics" id="summaryMetrics" style="margin-top:12px"></div></div><div class="card"><h2>Rata-rata Hasil Test</h2><div id="summaryText"></div></div></section>
+<section id="data" class="hidden"><div class="card"><div class="grid"><div class="field"><label>Filter Nomor / Nama Lelang</label><input id="filterBatch" placeholder="Cari nomor / nama lelang..."></div><div class="field"><label>Cari data</label><input id="search" placeholder="Suplier, plat, lokasi..."></div></div><div class="actions"><button class="btn" id="export">Export CSV</button><button class="btn alt" id="importBtn">Import CSV</button><input id="file" type="file" accept=".csv,text/csv" class="hidden"></div><div class="tablewrap" id="table"></div></div></section>
+<section id="summary" class="hidden">
+<div class="card"><h2>Filter Ringkasan</h2><div class="field"><label>Pilih Nomor / Nama Lelang</label><select id="summaryBatch"><option value="">Semua Lelang</option></select></div></div>
+<div class="card"><h2>Ringkasan per PIC / Suplier</h2><div id="picSummaries"><div class="empty">Belum ada data.</div></div></div>
+<div class="card"><h2>Summary Keseluruhan</h2><div class="metrics" id="summaryMetrics" style="margin-top:12px"></div><div id="summaryText" style="margin-top:10px;color:var(--muted)"></div></div>
+</section>
 </main>
 <script>
-const $=id=>document.getElementById(id), fields=['batch','buyDate','buyWet','buyDry','buyDrc','auctionDate','location','supplier','plate','auctionWet','auctionDrc','auctionDry','ck','vm','testResult','sampleDate','queue'];
+const $=id=>document.getElementById(id), fields=['auctionName','auctionDate','location','supplier','plate','auctionWet','auctionDrc','ck','vm'];
 let rows=JSON.parse(localStorage.getItem('evalLelang')||'[]'), editId=null;
 const num=id=>Number($(id).value)||0, val=id=>$(id).value.trim();
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('id-ID',{maximumFractionDigits:2}):'—';
-function calc(){let bw=num('buyWet'),bd=num('buyDry'),aw=num('auctionWet'),ad=num('auctionDrc'),ck=num('ck'),vm=num('vm');let bdr=bw?bd/bw*100:0, dry=aw*ad/100, test=ck*vm/100, dev=test-ad, kg=dev*aw/100;
-$('buyDrc').value=bw?bdr.toFixed(2):'';$('auctionDry').value=aw?dry.toFixed(2):'';$('testResult').value=(ck&&vm)?test.toFixed(2):'';
-$('mTest').textContent=(ck&&vm)?fmt(test)+'%':'—';$('mDrc').textContent=ad?fmt(ad)+'%':'—';$('mDev').textContent=(ck&&vm&&ad)?fmt(dev)+'%':'—';$('mKg').textContent=(ck&&vm&&aw&&ad)?fmt(Math.round(kg))+' Kg':'—';return {bdr,dry,test,dev,kg:Math.round(kg)}}
-['buyWet','buyDry','auctionWet','auctionDrc','ck','vm'].forEach(id=>$(id).addEventListener('input',calc));
-function getForm(){let c=calc();return {id:editId||String(Date.now()),...Object.fromEntries(fields.map(k=>[k,val(k)])),buyDrc:c.bdr.toFixed(2),auctionDry:c.dry.toFixed(2),testResult:c.test.toFixed(2),dev:c.dev.toFixed(2),devKg:c.kg}}
+function calc(){let aw=num('auctionWet'),ad=num('auctionDrc'),ck=num('ck'),vm=num('vm');let dry=aw*ad/100,test=ck*vm/100,dev=test-ad,kg=dev*aw/100;
+$('auctionDry').value=aw&&ad?dry.toFixed(2):'';$('testResult').value=(ck&&vm)?test.toFixed(2):'';
+$('mTest').textContent=(ck&&vm)?fmt(test)+'%':'—';$('mDrc').textContent=ad?fmt(ad)+'%':'—';$('mDev').textContent=(ck&&vm&&ad)?fmt(dev)+'%':'—';$('mKg').textContent=(ck&&vm&&aw&&ad)?fmt(Math.round(kg))+' Kg':'—';return {dry,test,dev,kg:Math.round(kg)}}
+['auctionWet','auctionDrc','ck','vm'].forEach(id=>$(id).addEventListener('input',calc));
+function getForm(){let c=calc();return {id:editId||String(Date.now()),...Object.fromEntries(fields.map(k=>[k,val(k)])),auctionDry:c.dry.toFixed(2),testResult:c.test.toFixed(2),dev:c.dev.toFixed(2),devKg:c.kg}}
 function reset(){fields.forEach(k=>$(k).value='');editId=null;calc();$('save').textContent='Simpan Data'}
-$('save').onclick=()=>{if(!val('batch'))return alert('Nomor / Nama Batch wajib diisi.');if(!val('auctionWet')&&!val('buyWet'))return alert('Isi minimal salah satu berat.');let x=getForm();let i=rows.findIndex(r=>r.id===x.id);if(i>=0)rows[i]=x;else rows.unshift(x);persist();reset();render();alert('Data berhasil disimpan di perangkat ini.')};
+$('save').onclick=()=>{if(!val('auctionName'))return alert('Nomor / Nama Lelang wajib diisi.');if(!val('auctionWet'))return alert('Isi Berat Basah Lelang terlebih dahulu.');let x=getForm();let i=rows.findIndex(r=>r.id===x.id);if(i>=0)rows[i]=x;else rows.unshift(x);persist();reset();render();alert('Data berhasil disimpan di perangkat ini.')};
 $('reset').onclick=reset;
 function persist(){localStorage.setItem('evalLelang',JSON.stringify(rows))}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['input','data','summary'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));render()});
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){let f=val('filterBatch').toLowerCase(),s=val('search').toLowerCase();let list=rows.filter(r=>(!f||r.batch.toLowerCase().includes(f))&&(!s||[r.location,r.supplier,r.plate,r.queue].join(' ').toLowerCase().includes(s)));
-$('table').innerHTML=list.length?`<table><thead><tr><th>Batch</th><th>Tgl Lelang</th><th>Lokasi</th><th>PIC / Suplier</th><th>No Plat</th><th>Basah Kg</th><th>DRC %</th><th>CK</th><th>VM</th><th>Deviasi %</th><th>Deviasi Kg</th><th>Aksi</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.batch)}</td><td>${esc(r.auctionDate)}</td><td>${esc(r.location)}</td><td>${esc(r.supplier)}</td><td>${esc(r.plate)}</td><td class="num">${fmt(+r.auctionWet)}</td><td class="num">${fmt(+r.auctionDrc)}</td><td class="num">${fmt(+r.ck)}</td><td class="num">${fmt(+r.vm)}</td><td class="num">${fmt(+r.dev)}</td><td class="num">${fmt(+r.devKg)}</td><td><button class="btn alt" onclick="editRow('${r.id}')">Edit</button> <button class="btn warn" onclick="deleteRow('${r.id}')">Hapus</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada data. Silakan input data terlebih dahulu.</div>';
-let batches=[...new Set(rows.map(r=>r.batch).filter(Boolean))];let sel=$('summaryBatch'),old=sel.value;sel.innerHTML='<option value="">Semua Batch</option>'+batches.map(b=>`<option>${esc(b)}</option>`).join('');sel.value=batches.includes(old)?old:'';
+function auctionLabel(r){return r.auctionName||r.batch||'—'}
+function render(){let f=val('filterBatch').toLowerCase(),s=val('search').toLowerCase();let list=rows.filter(r=>(!f||auctionLabel(r).toLowerCase().includes(f))&&(!s||[r.location,r.supplier,r.plate,auctionLabel(r)].join(' ').toLowerCase().includes(s)));
+$('table').innerHTML=list.length?`<table><thead><tr><th>Nomor / Nama Lelang</th><th>Tgl Lelang</th><th>Lokasi</th><th>PIC / Suplier</th><th>No Plat</th><th>Basah Kg</th><th>DRC %</th><th>Kering Kg</th><th>CK</th><th>VM</th><th>Deviasi %</th><th>Deviasi Kg</th><th>Aksi</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(auctionLabel(r))}</td><td>${esc(r.auctionDate)}</td><td>${esc(r.location)}</td><td>${esc(r.supplier)}</td><td>${esc(r.plate)}</td><td class="num">${fmt(+r.auctionWet)}</td><td class="num">${fmt(+r.auctionDrc)}</td><td class="num">${fmt(+r.auctionDry)}</td><td class="num">${fmt(+r.ck)}</td><td class="num">${fmt(+r.vm)}</td><td class="num">${fmt(+r.dev)}</td><td class="num">${fmt(+r.devKg)}</td><td><button class="btn alt" onclick="editRow('${r.id}')">Edit</button> <button class="btn warn" onclick="deleteRow('${r.id}')">Hapus</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada data. Silakan input data terlebih dahulu.</div>';
+let auctions=[...new Set(rows.map(auctionLabel).filter(x=>x!=='—'))];let sel=$('summaryBatch'),old=sel.value;sel.innerHTML='<option value="">Semua Lelang</option>'+auctions.map(x=>`<option>${esc(x)}</option>`).join('');sel.value=auctions.includes(old)?old:'';
 summary()}
-function editRow(id){let r=rows.find(x=>x.id===id);if(!r)return;fields.forEach(k=>$(k).value=r[k]??'');editId=id;$('save').textContent='Simpan Perubahan';document.querySelector('[data-tab="input"]').click();calc()}
+function editRow(id){let r=rows.find(x=>x.id===id);if(!r)return;fields.forEach(k=>$(k).value=r[k]??(k==='auctionName'?r.batch||'':''));editId=id;$('save').textContent='Simpan Perubahan';document.querySelector('[data-tab="input"]').click();calc()}
 function deleteRow(id){if(confirm('Hapus data ini?')){rows=rows.filter(r=>r.id!==id);persist();render()}}
 window.editRow=editRow;window.deleteRow=deleteRow;
 ['filterBatch','search','summaryBatch'].forEach(id=>$(id).addEventListener('input',render));
-function summary(){let b=val('summaryBatch'),a=rows.filter(r=>!b||r.batch===b),sum=k=>a.reduce((t,r)=>t+(Number(r[k])||0),0),avg=k=>a.length?a.reduce((t,r)=>t+(Number(r[k])||0),0)/a.length:0;
-let items=[['Jumlah Data',a.length],['Total Basah Lelang',fmt(sum('auctionWet'))+' Kg'],['Total Kering Lelang',fmt(sum('auctionDry'))+' Kg'],['Rata-rata DRC Lelang',fmt(avg('auctionDrc'))+'%'],['Rata-rata Hasil Test',fmt(avg('testResult'))+'%'],['Total Deviasi',fmt(sum('devKg'))+' Kg']];
-$('summaryMetrics').innerHTML=items.map(x=>`<div class="metric"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');$('summaryText').textContent=a.length?'Rata-rata CK: '+fmt(avg('ck'))+'% · Rata-rata VM: '+fmt(avg('vm'))+'%':'Belum ada data.'}
+function summary(){
+let selected=val('summaryBatch');
+let all=rows.filter(r=>!selected||auctionLabel(r)===selected);
+const sum=(arr,k)=>arr.reduce((t,r)=>t+(Number(r[k])||0),0);
+const avg=(arr,k)=>arr.length?sum(arr,k)/arr.length:0;
+const groups={};
+all.forEach(r=>{let name=(r.supplier||'PIC belum diisi').trim();(groups[name]??=[]).push(r)});
+let names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'id'));
+$('picSummaries').innerHTML=names.length?names.map(name=>{
+ let a=groups[name];
+ return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">
+ <div style="font-weight:750;color:var(--green);margin-bottom:9px">${esc(name)} <span class="pill">${a.length} data</span></div>
+ <div class="metrics">
+ <div class="metric"><small>Total Berat Basah</small><b>${fmt(sum(a,'auctionWet'))} Kg</b></div>
+ <div class="metric"><small>Total Berat Kering</small><b>${fmt(sum(a,'auctionDry'))} Kg</b></div>
+ <div class="metric"><small>Rata-rata DRC Lelang</small><b>${fmt(avg(a,'auctionDrc'))}%</b></div>
+ <div class="metric"><small>Rata-rata Hasil Test</small><b>${fmt(avg(a,'testResult'))}%</b></div>
+ <div class="metric"><small>Rata-rata Deviasi DRC</small><b>${fmt(avg(a,'dev'))}%</b></div>
+ <div class="metric"><small>Total Deviasi Berat</small><b>${fmt(sum(a,'devKg'))} Kg</b></div>
+ </div></div>`;
+}).join(''):'<div class="empty">Belum ada data PIC untuk lelang ini.</div>';
+let items=[['Jumlah PIC',names.length],['Jumlah Data',all.length],['Total Basah Lelang',fmt(sum(all,'auctionWet'))+' Kg'],['Total Kering Lelang',fmt(sum(all,'auctionDry'))+' Kg'],['Rata-rata DRC Lelang',fmt(avg(all,'auctionDrc'))+'%'],['Rata-rata Hasil Test',fmt(avg(all,'testResult'))+'%'],['Rata-rata Deviasi DRC',fmt(avg(all,'dev'))+'%'],['Total Deviasi Berat',fmt(sum(all,'devKg'))+' Kg']];
+$('summaryMetrics').innerHTML=items.map(x=>`<div class="metric"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+$('summaryText').textContent=all.length?'Rata-rata CK: '+fmt(avg(all,'ck'))+'% · Rata-rata VM: '+fmt(avg(all,'vm'))+'%':'Belum ada data.';
+}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
-$('export').onclick=()=>{let keys=['batch',...fields.filter(x=>x!=='batch'),'dev','devKg'];let csv=[keys.join(';'),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(';'))].join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='evaluasi-batch-lelang.csv';a.click();URL.revokeObjectURL(a.href)};
+$('export').onclick=()=>{let keys=[...fields,'auctionDry','testResult','dev','devKg'];let csv=[keys.join(';'),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(';'))].join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='evaluasi-batch-lelang.csv';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('file').click();
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=(await f.text()).replace(/^\ufeff/,'');let lines=txt.split(/\r?\n/).filter(Boolean),head=lines.shift().split(';').map(x=>x.replace(/^"|"$/g,''));let imported=lines.map(line=>{let cells=line.match(/("(?:[^"]|"")*"|[^;]*)(;|$)/g)||[];let vals=cells.map(x=>x.replace(/;$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));let o={id:String(Date.now()+Math.random())};head.forEach((k,i)=>o[k]=vals[i]||'');return o});rows=[...imported,...rows];persist();render();alert(imported.length+' baris berhasil diimpor.');e.target.value=''};
-$('buyDate').value=new Date().toISOString().slice(0,10);$('auctionDate').value=new Date().toISOString().slice(0,10);render();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=(await f.text()).replace(/^\ufeff/,'');let lines=txt.split(/\r?\n/).filter(Boolean),head=lines.shift().split(';').map(x=>x.replace(/^"|"$/g,''));let imported=lines.map(line=>{let cells=line.match(/("(?:[^"]|"")*"|[^;]*)(;|$)/g)||[];let vals=cells.map(x=>x.replace(/;$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));let o={id:String(Date.now()+Math.random())};head.forEach((k,i)=>o[k]=vals[i]||'');if(!o.auctionName&&o.batch)o.auctionName=o.batch;return o});rows=[...imported,...rows];persist();render();alert(imported.length+' baris berhasil diimpor.');e.target.value=''};
+$('auctionDate').value=new Date().toISOString().slice(0,10);render();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 </script></body></html>
